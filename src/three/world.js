@@ -63,7 +63,7 @@ function himmlCanvas(stops) {
   c.width = 64;
   c.height = 512;
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 512);
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
   for (const [p, f] of stops) g.addColorStop(Math.min(0.999, Math.max(0, p)), f);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 512);
