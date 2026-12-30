@@ -214,7 +214,7 @@ export function buildPC(stufe = 0, optionen = {}) {
     // Quantenkern bei Stufe 5
     if (s >= 5) {
       const q = gruppe(root, cx, topY + 0.95, cz);
-      brick(q, 0.36, 0.36, 0.36, 0, 0, 0, M('#FFF3D0', { emissive: '#FFF3D0', emissiveIntensity: 1.7 }), { radius: 0.09 });
+      const kern = brick(q, 0.36, 0.36, 0.36, 0, 0, 0, M('#FFF3D0', { emissive: '#FFF3D0', emissiveIntensity: 1.7 }), { radius: 0.09 });
       const ringA = ring(q, 0, 0, 0, 0.58, 0.045, GOLD, { seg: 30, rseg: 8 });
       const ringB = ring(q, 0, 0, 0, 0.44, 0.04, M(farbe, { emissive: farbe, emissiveIntensity: 1.4 }), { rx: Math.PI / 2, seg: 28, rseg: 8 });
       const ringC = ring(q, 0, 0, 0, 0.7, 0.03, M('#F6E7CB', { emissive: '#F6E7CB', emissiveIntensity: 0.8 }), { ry: Math.PI / 2, seg: 30, rseg: 8 });
@@ -271,7 +271,7 @@ export function buildPC(stufe = 0, optionen = {}) {
     maus(-0.05, 1.33);
     becher(2.58, 1.24, '#D9773A');
     b(-0.15, TISCH + 0.14, 0.52, 0.46, 0.28, 0.62, '#252A32', { radius: 0.06 });
-    b(-0.15, TISCH + 0.3, 52, 0.3, 0.04, 0.36, '#FF9B62', { radius: 0.02, cast: false, materialOpts: { emissive: '#FF9B62', emissiveIntensity: 1.1 } });
+    b(-0.15, TISCH + 0.3, 0.52, 0.3, 0.04, 0.36, '#FF9B62', { radius: 0.02, cast: false, materialOpts: { emissive: '#FF9B62', emissiveIntensity: 1.1 } });
     b(0.35, TISCH + 0.3, 1.36, 0.16, 0.6, 0.16, CHARCOAL, { radius: 0.05 });
     ring(root, 0.35, TISCH + 0.68, 1.36, 0.22, 0.05, GOLD, { seg: 24, rseg: 7, bogen: Math.PI });
     for (const sx of [-1, 1]) zylinder(root, 0.35 + sx * 0.22, TISCH + 0.6, 1.36, 0.11, 0.12, '#FF9B62', { rz: Math.PI / 2, seg: 16 });
