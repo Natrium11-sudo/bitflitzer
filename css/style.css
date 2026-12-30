@@ -936,3 +936,29 @@ svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
 }
+
+/* ---------- Herzverlust: deutliche Rückmeldung ---------- */
+.ebene.spiel.treffer-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 90, 60, 0.42), rgba(255, 40, 30, 0.18) 38%, transparent 72%);
+  animation: trefferFlash 0.48s ease-out;
+}
+@keyframes trefferFlash {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+.hud-herzen.herz-treffer { animation: herzBehaelter 0.55s ease; }
+@keyframes herzBehaelter {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+.herz.verloren { animation: herzVerloren 0.68s ease; }
+@keyframes herzVerloren {
+  0% { transform: scale(1.5); opacity: 1; filter: drop-shadow(0 0 8px #ff5a2e); }
+  100% { transform: scale(0.75); opacity: 0.28; filter: grayscale(0.6); }
+}
