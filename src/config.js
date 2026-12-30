@@ -33,13 +33,16 @@ export const GAME = Object.freeze({
 export const ETAGEN = Object.freeze(['kaltstart', 'datenhighway', 'glutkern', 'netzteil']);
 export const BAUTEILE = Object.freeze(['ram', 'cpu', 'gpu', 'ssd', 'cooler', 'fan']);
 
-// Reihenfolge und Kosten der ausbaubaren PCs. Namen/Texte stehen in texts.js.
+// Reihenfolge, Kosten und Kämpfe der ausbaubaren PCs. Namen/Texte stehen in texts.js.
+// Jeder PC braucht viele Teile (die man selbst ins Gehäuse zieht) und zusätzlich
+// besiegte Pixelkäfer ("Kämpfe"), bevor er fertig wird. So zieht sich der Ausbau
+// über viele Runden, statt in wenigen Minuten zu gehen.
 export const PC_STUFEN = Object.freeze([
-  { id: 'buero', kosten: { ram: 2, cpu: 1, gpu: 0, ssd: 1, cooler: 1, fan: 1 } },
-  { id: 'gaming', kosten: { ram: 4, cpu: 1, gpu: 1, ssd: 1, cooler: 1, fan: 1 } },
-  { id: 'workstation', kosten: { ram: 6, cpu: 2, gpu: 1, ssd: 2, cooler: 2, fan: 1 } },
-  { id: 'monster', kosten: { ram: 8, cpu: 2, gpu: 2, ssd: 2, cooler: 2, fan: 2 } },
-  { id: 'quanten', kosten: { ram: 10, cpu: 4, gpu: 3, ssd: 3, cooler: 3, fan: 3 } },
+  { id: 'buero', kaempfe: 1, kosten: { ram: 3, cpu: 1, gpu: 0, ssd: 2, cooler: 1, fan: 2 } },
+  { id: 'gaming', kaempfe: 1, kosten: { ram: 4, cpu: 1, gpu: 1, ssd: 2, cooler: 1, fan: 3 } },
+  { id: 'workstation', kaempfe: 2, kosten: { ram: 5, cpu: 2, gpu: 2, ssd: 3, cooler: 2, fan: 3 } },
+  { id: 'monster', kaempfe: 3, kosten: { ram: 6, cpu: 2, gpu: 2, ssd: 4, cooler: 2, fan: 4 } },
+  { id: 'quanten', kaempfe: 3, kosten: { ram: 6, cpu: 3, gpu: 3, ssd: 4, cooler: 4, fan: 4 } },
 ]);
 
 // Chunk-Aufbau (Länge in Metern, Zeilen in Metern ab Chunk-Anfang).
@@ -167,4 +170,6 @@ export const DAILY_REGELN = Object.freeze({
 });
 export const DAILY_ZIEL_SEKUNDEN = 45;
 
-export const BAUTEIL_GEWICHTE = Object.freeze({ ram: 0.54, cpu: 0.12, gpu: 0.07, ssd: 0.07, cooler: 0.10, fan: 0.10 });
+// Seltenere Bauteile: CPU und GPU liegen kaum noch auf den Spuren, sie kommen
+// fast nur noch als Beute aus Pixelkäfer-Kämpfen.
+export const BAUTEIL_GEWICHTE = Object.freeze({ ram: 0.50, cpu: 0.07, gpu: 0.04, ssd: 0.13, cooler: 0.12, fan: 0.14 });
