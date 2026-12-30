@@ -15,6 +15,7 @@ import {
 } from './three/bricks.js';
 import { buildFunke } from './three/funke.js';
 import { buildPC, animierePC } from './three/pc.js';
+import { BAUTEILE } from './config.js';
 
 const GOLD = '#F4B740';
 const TEAL = '#3BB5A4';
@@ -71,6 +72,7 @@ export class Showcase {
     this.dragAktiv = false;
     this.autoPause = 0;
     this.pcStufe = -1;
+    this.pcKey = '';
     this.pcZoom = 1;
     this.pcGruppe = null;
     this.titelFigur = null;
@@ -106,7 +108,7 @@ export class Showcase {
     for (const [szene, farbeMat, pos, groesse, op] of [
       [this.titel.scene, haloWarm, [0, 3.85, -3.45], [10.5, 7.5], 0.55],
       [this.werkstatt.scene, haloKalt, [0, 2.2, -3.2], [8.5, 8.5], 0.5],
-      [this.computer.scene, haloWarm, [-0.4, 2.3, -3.6], [11, 9], 0.36],
+      [this.computer.scene, haloWarm, [0, 2.6, -2.8], [12, 10], 0.4],
     ]) {
       const m = haloWarm.clone();
       m.map = haloKalt.map;
@@ -346,47 +348,61 @@ export class Showcase {
       [1, '#0e1311'],
     ]);
     scene.environment = this.env;
-    scene.fog = new THREE.Fog('#221c16', 24, 46);
-    const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
+    scene.fog = new THREE.Fog('#221c16', 26, 54);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
     camera.position.set(2.4, 3.9, 16.5);
-    camera.lookAt(0, -2.2, 0);
-    lichter(scene, { key: 2.7, rim: 1.45, hemi: 1.25, keyX: 7, keyY: 11, keyZ: 10 });
+    camera.lookAt(0, 2.5, 0);
+    lichter(scene, { key: 2.8, rim: 1.5, hemi: 1.3, keyX: 5, keyY: 12, keyZ: 11 });
+    // Zusätzliches Frontlicht, damit das Innere des Gehäuses gut lesbar ist.
+    const front = new THREE.DirectionalLight('#ffe2bd', 1.1);
+    front.position.set(-1.5, 4.5, 9);
+    front.target.position.set(0, 2.4, 0);
+    scene.add(front);
+    scene.add(front.target);
 
     platte(scene, 28, 0.4, 20, 0, -0.2, -2, '#122621', { receive: true });
-    for (let i = 0; i < 6; i++) {
-      brick(scene, 0.13, 0.05, 10, -5.6 + i * 0.55, 0.02, 0.8, i % 2 ? '#c67a3f' : GOLD, { radius: 0.02, cast: false, receive: true });
-      brick(scene, 0.13, 0.05, 10, 5.6 - i * 0.55, 0.02, 0.8, i % 2 ? '#c67a3f' : GOLD, { radius: 0.02, cast: false, receive: true });
-    }
-    const bg = gruppe(scene, -5.4, 0, -4.2);
-    zylinder(bg, 0, 1.5, 0, 0.5, 2.6, '#20463d', { seg: 20 });
-    zylinder(bg, 0, 2.86, 0, 0.42, 0.1, '#E8D6B4', { seg: 20 });
-    brick(bg, 1.4, 0.35, 1.4, 0.35, 0.2, 0.2, '#7a3f27', { radius: 0.08 });
-    const bg2 = gruppe(scene, 5.6, 0, -4.4);
-    brick(bg2, 1.5, 1.1, 1.3, 0, 0.55, 0, '#2c5c50', { radius: 0.1 });
-    brick(bg2, 1.0, 0.45, 0.9, 0, 1.32, 0, GOLD, { radius: 0.08 });
-    noppe(bg2, 0, 1.6, 0, GOLD, 0.16, 0.07);
-
-    this.pcHalter = gruppe(scene, 0, 0, 0);
-    scene.add(this.pcHalter);
     // Kabel vom Tisch in den Hintergrund
     for (let i = 0; i < 3; i++) {
       const c = ['#d88a46', '#3bb5a4', '#e9c56e'][i];
-      brick(scene, 0.12, 0.08, 2.2, 2.0 + i * 0.22, 0.05, -2.4, c, { radius: 0.03, cast: false, receive: true });
+      brick(scene, 0.12, 0.08, 2.2, -1.2 + i * 0.22, 0.05, -2.2, c, { radius: 0.03, cast: false, receive: true });
     }
+
+    this.pcHalter = gruppe(scene, 0, 0, 0);
+    scene.add(this.pcHalter);
 
     return { scene, camera };
   }
 
-  zeigePC(stufe) {
+  // stufe: 0..4 = Gehäuse, das gerade gebaut wird, 5 = alle fünf PCs fertig.
+  zeigePC(stufe, teile = null, kosten = null) {
     const s = Math.max(0, Math.min(5, stufe | 0));
-    if (s === this.pcStufe && this.pcGruppe) return;
+    const t = teile || {};
+    const key = s >= 5 ? 'fertig' : `${s}|${BAUTEILE.map((id) => Number(t[id]) || 0).join(',')}`;
+    if (key === this.pcKey && this.pcGruppe) return;
+    this.pcKey = key;
     this.pcStufe = s;
-    this.pcZoom = s >= 4 ? 1.13 : 1;
+    // Beim fertigen Quantenrechner schwebt der Kern über dem Gehäuse: etwas weiter wegzoomen.
+    this.pcZoom = key === 'fertig' ? 1.16 : 1;
     this.aktualisiereKamera();
     if (this.pcGruppe) this.pcHalter.remove(this.pcGruppe);
-    this.pcGruppe = buildPC(s);
+    this.pcGruppe = buildPC(s, { teile: t, kosten: kosten || {} });
     this.pcGruppe.position.set(0, 0, 0);
     this.pcHalter.add(this.pcGruppe);
+  }
+
+  // Bildschirmpositionen der Gehäuse-Plätze (für die Zieh-Flächen der Oberfläche).
+  pcSlotPositionen() {
+    const daten = this.pcGruppe?.userData?.slots;
+    if (!daten || this.mode !== 'computer') return [];
+    const cam = this.computer.camera;
+    const breite = this.breite || 390;
+    const hoehe = this.hoehe || 844;
+    const v = new THREE.Vector3();
+    return daten.map((s) => {
+      s.obj.getWorldPosition(v);
+      v.project(cam);
+      return { typ: s.typ, x: (v.x * 0.5 + 0.5) * breite, y: (-v.y * 0.5 + 0.5) * hoehe, sichtbar: v.z < 1 };
+    });
   }
 
   // ---------- Steuerung ----------
@@ -413,6 +429,7 @@ export class Showcase {
       cam.aspect = breite / hoehe;
       cam.updateProjectionMatrix();
     }
+    this.aktualisiereKamera();
   }
 
   aktualisiereKamera() {
@@ -424,12 +441,18 @@ export class Showcase {
       cam.aspect = aspect;
       cam.updateProjectionMatrix();
     }
-    // Computer: Abstand so wählen, dass der PC im schmalen Hochformat fast die ganze Breite füllt.
+    // Computer: Das offene Gehäuse füllt im Hochformat fast die ganze Breite und
+    // sitzt im oberen Bildbereich, weil unten das Bauteil-Lager liegt.
     const camPc = this.computer.camera;
     const tanHalb = Math.tan(THREE.MathUtils.degToRad(camPc.fov / 2));
-    const abstand = Math.max(10, 3.7 / (tanHalb * Math.max(0.3, aspect))) * (this.pcZoom || 1);
-    camPc.position.set(2.4, 3.9, abstand);
-    camPc.lookAt(0, -2.2, 0);
+    const fallBreite = 5.0;
+    const abstand = Math.max(6.5, fallBreite / 2 / (tanHalb * Math.max(0.3, aspect))) * (this.pcZoom || 1);
+    const ziel = new THREE.Vector3(0.02, 2.5, 0);
+    const dir = new THREE.Vector3(0.42, 0.34, 1).normalize();
+    camPc.position.copy(ziel).addScaledVector(dir, abstand);
+    camPc.lookAt(ziel);
+    camPc.setViewOffset(breite, hoehe, 0, Math.round(hoehe * 0.15), breite, hoehe);
+    camPc.updateProjectionMatrix();
   }
 
   dragStart() {
@@ -476,11 +499,10 @@ export class Showcase {
       s.obj.rotation.y += dt * 0.4;
     }
 
-    // Computer
+    // Computer: Gehäuse bleibt ruhig stehen, damit das Ziehen der Teile sicher klappt.
     if (this.mode === 'computer') {
-      if (!this.dragAktiv && this.autoPause <= 0) {
-        const ziel = Math.sin(t * 0.32) * 0.24;
-        this.pcHalter.rotation.y = THREE.MathUtils.damp(this.pcHalter.rotation.y, ziel, 1.6, dt);
+      if (!this.dragAktiv) {
+        this.pcHalter.rotation.y = THREE.MathUtils.damp(this.pcHalter.rotation.y, 0, 2.2, dt);
       }
       if (this.pcGruppe) animierePC(this.pcGruppe, dt, t);
     }

@@ -154,8 +154,8 @@ export function generiereChunk({ index, seed, startDist, thema = 'kaltstart', re
     if (!row.fullBar && row.bugs.length === 0 && row.safeLanes.length > 0) {
       let chance;
       if (index === 0 && i < 4) chance = 0.95;
-      else if (row.typ === 'frei') chance = 0.5;
-      else chance = 0.32;
+      else if (row.typ === 'frei') chance = 0.36;
+      else chance = 0.22;
       if (rng() < chance) {
         let lane;
         if (pickupSpur !== null && row.safeLanes.includes(pickupSpur) && rng() < 0.62) lane = pickupSpur;

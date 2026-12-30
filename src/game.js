@@ -24,7 +24,8 @@ const SPAWN_AHEAD = 150;
 const KAMERA_ABSTAND = 13.52;
 
 const HALB_Z = { kabel: 0.52, sockel: 1.22, wolke: 0.62, datenstrom: 0.64, fan: 0.38, balken: 0.46 };
-const TEIL_GEWICHTE_BOSS = { ram: 0.38, cpu: 0.18, gpu: 0.1, ssd: 0.12, cooler: 0.12, fan: 0.1 };
+// Pixelkäfer sind die wichtigste Quelle für seltene Teile (CPU, GPU).
+const TEIL_GEWICHTE_BOSS = { ram: 0.22, cpu: 0.14, gpu: 0.16, ssd: 0.16, cooler: 0.16, fan: 0.16 };
 
 function glatt(t) {
   return t * t * (3 - 2 * t);
@@ -1287,6 +1288,8 @@ export class Spiel {
       alterRekord: ergebnis.alterRekord,
       tages: ergebnis.tages,
       missionenAbholbar: ergebnis.missionenAbholbar,
+      pcFertig: ergebnis.pcFertig || null,
+      pcKaempfe: ergebnis.pcKaempfe || null,
       best,
       lager: { ...this.state.lager },
     });

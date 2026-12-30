@@ -21,10 +21,13 @@ import {
   upgrades,
   naechstePCStufe,
   pcBauenMoeglich,
-  pcBauen,
+  pcBauInfo,
+  pcTeilEinbauen,
+  pcAbschlussPruefen,
   lagerGesamt,
   standardState,
 } from './state.js';
+import { PC_SLOT_TYPEN } from './three/pc.js';
 
 const TEIL_FARBEN = { ram: '#6FE3CC', cpu: '#FFD166', gpu: '#FF8D70', ssd: '#A6C8FF', cooler: '#FFB26E', fan: '#9FF3E6' };
 const KATEGORIE_ICON = { koerper: 'box', kopf: 'face', arme: 'hand', beine: 'boot', antenne: 'antenna', ruecken: 'backpack' };
@@ -251,7 +254,12 @@ export class UI {
 
     // Werkstatt: Ereignisse delegieren
     this.el.wInhalt.addEventListener('click', (ev) => this._werkstattKlick(ev));
-    this.el.cInhalt.addEventListener('click', (ev) => this._computerKlick(ev));
+    // Computer: Bauteile ziehen (Maus und Finger) und antippen
+    this.el.cInhalt.addEventListener('pointerdown', (ev) => this._pcPointerDown(ev));
+    this.$('c-slots').addEventListener('click', (ev) => this._slotKlick(ev));
+    window.addEventListener('pointermove', (ev) => this._pcPointerMove(ev));
+    window.addEventListener('pointerup', (ev) => this._pcPointerUp(ev));
+    window.addEventListener('pointercancel', (ev) => this._pcPointerUp(ev, true));
 
     // HUD-Tasten
     $('btn-pause').addEventListener('click', () => {
@@ -374,6 +382,7 @@ export class UI {
 
   // ---------- Titel ----------
   zeigeTitel() {
+    this._pcAufraeumen();
     const st = this.state;
     this.app.showcase.setzeTitelFunke({ ausgeruestet: st.ausgeruestet, farben: st.farben });
     this.$('titel-rekord').textContent = zahl(st.statistik.bestPunkte);
@@ -393,6 +402,7 @@ export class UI {
 
   // ---------- Werkstatt ----------
   zeigeWerkstatt() {
+    this._pcAufraeumen();
     this.renderWerkstatt();
     this._aktualisiereWerkFigur();
   }
@@ -530,39 +540,72 @@ export class UI {
 
   // ---------- Computer ----------
   zeigeComputer() {
-    this.app.showcase.zeigePC(this.state.pc.gebaut);
+    const st = this.state;
+    // Falls ein Lauf die letzten Kämpfe gebracht hat: PC jetzt abschließen.
+    const fertig = pcAbschlussPruefen(st);
+    if (fertig.fertig) this.app.speichere();
+    this._pcGewaehlt = null;
+    this._zeigePCModell();
     this.renderComputer();
+    this._pcSchleifeStarten();
+  }
+
+  _zeigePCModell() {
+    const st = this.state;
+    if (st.pc.gebaut >= PC_STUFEN.length) {
+      this.app.showcase.zeigePC(5, null, PC_STUFEN[PC_STUFEN.length - 1].kosten);
+    } else {
+      this.app.showcase.zeigePC(st.pc.gebaut, st.pc.bau, PC_STUFEN[st.pc.gebaut].kosten);
+    }
+  }
+
+  _pcSchleifeStarten() {
+    this._pcSchleifeStoppen();
+    const tick = () => {
+      if (this.app.screen !== 'computer') {
+        this._pcRaf = null;
+        return;
+      }
+      this._pcSlotsPositionieren();
+      this._pcRaf = requestAnimationFrame(tick);
+    };
+    this._pcRaf = requestAnimationFrame(tick);
+  }
+
+  _pcSchleifeStoppen() {
+    if (this._pcRaf) cancelAnimationFrame(this._pcRaf);
+    this._pcRaf = null;
+  }
+
+  _pcAufraeumen() {
+    this._pcSchleifeStoppen();
+    this._pcGeistWeg();
+    this._pcHoverWeg();
+    this.pcZug = null;
+    this._pcGewaehlt = null;
+    this._pcSlotEls = new Map();
+  }
+
+  _pcSlotsPositionieren() {
+    const pos = this.app.showcase.pcSlotPositionen();
+    if (!pos.length || !this._pcSlotEls) return;
+    for (const p of pos) {
+      const el = this._pcSlotEls.get(p.typ);
+      if (!el) continue;
+      el.style.left = `${p.x}px`;
+      el.style.top = `${p.y}px`;
+      el.classList.toggle('s-weg', !p.sichtbar);
+    }
   }
 
   renderComputer() {
     const st = this.state;
-    const stufe = naechstePCStufe(st);
+    const info = pcBauInfo(st);
     const max = PC_STUFEN.length;
     const up = upgrades(st);
     this.$('c-fortschritt').textContent = f(TEXTE.computer.fortschritt, { n: st.pc.gebaut, max });
 
-    const punkte = PC_STUFEN.map((_, i) => `<span class="stufe-punkt${i < st.pc.gebaut ? ' fertig' : ''}${stufe && i === st.pc.gebaut ? ' jetzt' : ''}"></span>`).join('');
-
-    let kopfHtml;
-    let bauenHtml = '';
-    let kostenHtml = '';
-    if (stufe) {
-      const meta = TEXTE.computer.stufen[stufe.id];
-      kopfHtml = `<div class="pc-kopf"><div><h3>${meta.name}</h3><p>${f(TEXTE.computer.naechster, { name: f(TEXTE.computer.stufe, { n: stufe.nummer }) })} · ${meta.text}</p></div><div class="stufen-punkte" aria-hidden="true">${punkte}</div></div>`;
-      const teile = BAUTEILE.filter((id) => (stufe.kosten[id] || 0) > 0).map((id) => {
-        const braucht = stufe.kosten[id];
-        const hat = st.lager[id];
-        const ok = hat >= braucht;
-        return `<div class="kosten-teil ${ok ? 'ok' : 'fehlt'}"><span class="kosten-punkt" style="--c:${TEIL_FARBEN[id]}"></span><span class="kosten-name">${TEXTE.bauteile[id].kurz}</span><span class="kosten-zahl">${hat}/${braucht}</span></div>`;
-      }).join('');
-      kostenHtml = `<div class="pc-abschnitt"><h4>${TEXTE.computer.kosten}</h4><div class="kosten">${teile}</div></div>`;
-      const moeglich = pcBauenMoeglich(st, stufe);
-      bauenHtml = `<button class="knopf knopf-kupfer c-bauen" data-action="c-bauen" ${moeglich ? '' : 'disabled'}>${icon('wrench')}<span>${TEXTE.computer.bauen}</span></button>`;
-    } else {
-      kopfHtml = `<div class="pc-kopf"><div><h3>${TEXTE.computer.maxTitel}</h3><p>${TEXTE.computer.maxText}</p></div><div class="stufen-punkte" aria-hidden="true">${punkte}</div></div>`;
-      bauenHtml = `<div class="pc-max"><strong>${TEXTE.computer.maxTitel}</strong><span>${TEXTE.computer.maxText}</span></div>`;
-    }
-
+    const punkte = PC_STUFEN.map((_, i) => `<span class="stufe-punkt${i < st.pc.gebaut ? ' fertig' : ''}${info && i === st.pc.gebaut ? ' jetzt' : ''}"></span>`).join('');
     const lager = BAUTEILE.map((id) => `<span class="lager-chip"><span class="kosten-punkt" style="--c:${TEIL_FARBEN[id]}"></span>${TEXTE.bauteile[id].kurz} <b>${st.lager[id]}</b></span>`).join('');
 
     const boost = up.startBoostZeit > 0 ? `${komma(up.startBoostTempo)} m/s · ${komma(up.startBoostZeit)} s` : TEXTE.einstellungen.aus;
@@ -577,37 +620,245 @@ export class UI {
       ['sprung', f(TEXTE.computer.upgrades.sprung, { wert: sprung }), TEXTE.computer.upgrades.sprungText, up.doppelsprung],
       ['punkte', f(TEXTE.computer.upgrades.punkte, { n: `+${Math.round(up.punkteBonus * 100)} %` }), '', false],
     ].map(([key, wert, text, an]) => `<div class="upgrade${an ? ' an' : ''}"><span class="u-name">${icon(UPGRADE_NAMEN[key][0])}${UPGRADE_NAMEN[key][1]}</span><b class="u-wert">${wert}</b>${text ? `<span class="u-text">${text}</span>` : ''}</div>`).join('');
+    const upgradesBlock = `<div class="pc-abschnitt"><h4>${TEXTE.computer.upgradesTitel}</h4><div class="upgrades">${upgradesHtml}</div></div>`;
 
+    const slotsEl = this.$('c-slots');
+    if (!info) {
+      slotsEl.innerHTML = '';
+      this._pcSlotEls = new Map();
+      const kopfHtml = `<div class="pc-kopf"><div><h3>${TEXTE.computer.maxTitel}</h3><p>${TEXTE.computer.maxText}</p></div><div class="stufen-punkte" aria-hidden="true">${punkte}</div></div>`;
+      this.el.cInhalt.innerHTML = `
+        ${kopfHtml}
+        <div class="pc-max"><strong>${TEXTE.computer.maxTitel}</strong><span>${TEXTE.computer.maxText}</span></div>
+        <div class="pc-abschnitt"><h4>${TEXTE.computer.lager}</h4><div class="lager">${lager}</div></div>
+        ${upgradesBlock}`;
+      fuelleIcons(this.el.cInhalt);
+      this.el.cInhalt.parentElement.scrollTop = 0;
+      return;
+    }
+
+    const meta = TEXTE.computer.stufen[info.stufe.id];
+    const kopfHtml = `<div class="pc-kopf"><div><h3>${meta.name}</h3><p>${f(TEXTE.computer.naechster, { name: f(TEXTE.computer.stufe, { n: info.nummer }) })} · ${meta.text}</p></div><div class="stufen-punkte" aria-hidden="true">${punkte}</div></div>`;
+
+    // Plätze im Gehäuse (über der 3D-Szene)
+    slotsEl.innerHTML = PC_SLOT_TYPEN.map((typ) => {
+      const braucht = info.teile[typ] || 0;
+      if (braucht <= 0) return '';
+      const hat = info.hat[typ] || 0;
+      const voll = hat >= braucht;
+      return `<button type="button" class="slot${voll ? ' s-voll' : hat > 0 ? ' s-halb' : ' s-leer'}" data-platz="${typ}" style="--c:${TEIL_FARBEN[typ]}" aria-label="${TEXTE.bauteile[typ].name}: ${hat} von ${braucht}"><span class="slot-punkt"></span><span class="slot-name">${TEXTE.bauteile[typ].kurz}</span><span class="slot-zahl">${hat}/${braucht}</span>${voll ? `<span class="slot-haken">${icon('check')}</span>` : ''}</button>`;
+    }).join('');
+    this._pcSlotEls = new Map();
+    slotsEl.querySelectorAll('.slot').forEach((el) => this._pcSlotEls.set(el.dataset.platz, el));
+    this._pcSlotsPositionieren();
+
+    // Bauteile im Lager (ziehen)
+    const teileHtml = BAUTEILE.map((id) => {
+      const braucht = info.teile[id] || 0;
+      const hat = info.hat[id] || 0;
+      const imLager = st.lager[id] || 0;
+      if (braucht <= 0) {
+        return `<div class="pc-teil aus" style="--c:${TEIL_FARBEN[id]}"><span class="pt-punkt"></span><span class="pt-text"><b>${TEXTE.bauteile[id].kurz}</b><small>${TEXTE.computer.nichtNoetig}</small></span></div>`;
+      }
+      const voll = hat >= braucht;
+      const leer = imLager <= 0;
+      const aus = voll || leer;
+      const klein = voll ? TEXTE.computer.platzVoll : `Lager: ${imLager}`;
+      return `<button type="button" class="pc-teil${aus ? ' aus' : ''}${voll ? ' fertig' : ''}" data-typ="${id}" style="--c:${TEIL_FARBEN[id]}" ${aus ? 'disabled' : ''} aria-label="${TEXTE.bauteile[id].name}: ${hat} von ${braucht} eingebaut, ${imLager} im Lager"><span class="pt-punkt"></span><span class="pt-text"><b>${TEXTE.bauteile[id].kurz}</b><small>${klein}</small></span><span class="pt-zahl">${hat}/${braucht}</span></button>`;
+    }).join('');
+
+    const k = info.kaempfe;
+    const kOk = k.hat >= k.braucht;
+    const teileFertig = BAUTEILE.every((id) => (info.hat[id] || 0) >= (info.teile[id] || 0));
+    const statusHtml = `<div class="pc-status">
+      <span class="pc-kampf${kOk ? ' ok' : ''}">${icon('trophy')}${f(TEXTE.computer.kaempfe, { n: k.hat, ziel: k.braucht })}</span>
+      ${teileFertig && !kOk ? `<span class="pc-warten">${f(TEXTE.computer.kaempfeFehlt, { n: k.hat, ziel: k.braucht })}</span>` : ''}
+    </div>`;
+
+    const upgradesMehr = `<details class="pc-mehr"><summary>${TEXTE.computer.upgradesTitel}</summary><div class="upgrades">${upgradesHtml}</div></details>`;
     this.el.cInhalt.innerHTML = `
       ${kopfHtml}
-      ${kostenHtml}
-      <div class="pc-abschnitt"><h4>${TEXTE.computer.lager}</h4><div class="lager">${lager}</div></div>
-      ${bauenHtml}
-      <div class="pc-abschnitt"><h4>${TEXTE.computer.upgradesTitel}</h4><div class="upgrades">${upgradesHtml}</div></div>`;
+      ${statusHtml}
+      <div class="pc-abschnitt"><h4>${TEXTE.computer.lagerTitel}</h4><p class="pc-hinweis">${TEXTE.computer.bauHinweis}</p><div class="pc-teile">${teileHtml}</div></div>
+      ${upgradesMehr}`;
     fuelleIcons(this.el.cInhalt);
+    this._pcAuswahlMarkieren();
     this.el.cInhalt.parentElement.scrollTop = 0;
   }
 
-  _computerKlick(ev) {
-    const btn = ev.target.closest('button[data-action]');
-    if (!btn || btn.disabled) return;
-    if (btn.dataset.action !== 'c-bauen') return;
+  // ---------- Computer: Ziehen und Einbauen ----------
+  _pcAuswahlMarkieren() {
+    this.el.cInhalt.querySelectorAll('.pc-teil[data-typ]').forEach((el) => {
+      el.classList.toggle('gewaehlt', el.dataset.typ === this._pcGewaehlt);
+    });
+  }
+
+  _pcSlotsMarkieren(typ) {
+    for (const [platz, el] of this._pcSlotEls || []) {
+      el.classList.toggle('s-aktiv', !!typ && platz === typ && !el.classList.contains('s-voll'));
+    }
+  }
+
+  _pcHoverWeg() {
+    for (const el of this._pcSlotEls?.values?.() || []) el.classList.remove('s-ueber');
+  }
+
+  _slotUnter(clientX, clientY, rect) {
+    let treffer = null;
+    let beste = Infinity;
+    for (const [platz, el] of this._pcSlotEls || []) {
+      const r = el.getBoundingClientRect();
+      const rand = 18;
+      if (clientX >= r.left - rand && clientX <= r.right + rand && clientY >= r.top - rand && clientY <= r.bottom + rand) {
+        const d = Math.hypot(clientX - (r.left + r.right) / 2, clientY - (r.top + r.bottom) / 2);
+        if (d < beste) {
+          beste = d;
+          treffer = platz;
+        }
+      }
+    }
+    return treffer;
+  }
+
+  _pcGeistZeigen(typ) {
+    let g = this._pcGeist;
+    if (!g) {
+      g = document.createElement('div');
+      g.className = 'pc-geist';
+      g.setAttribute('aria-hidden', 'true');
+      this.app.appEl.appendChild(g);
+      this._pcGeist = g;
+    }
+    g.style.setProperty('--c', TEIL_FARBEN[typ]);
+    g.innerHTML = `<span class="pt-punkt"></span><b>${TEXTE.bauteile[typ].kurz}</b>`;
+    g.hidden = false;
+  }
+
+  _pcGeistBewegen(clientX, clientY, rect) {
+    const g = this._pcGeist;
+    if (!g) return;
+    g.style.left = `${clientX - rect.left}px`;
+    g.style.top = `${clientY - rect.top}px`;
+  }
+
+  _pcGeistWeg() {
+    if (this._pcGeist) this._pcGeist.hidden = true;
+  }
+
+  _pcPointerDown(ev) {
+    if (this.app.screen !== 'computer') return;
+    const el = ev.target.closest?.('.pc-teil[data-typ]');
+    if (!el || el.disabled) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     this.audio.start();
-    const res = pcBauen(this.state);
+    this.pcZug = {
+      typ: el.dataset.typ,
+      id: ev.pointerId,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      aktiv: false,
+      rect: this.app.appEl.getBoundingClientRect(),
+    };
+    try {
+      el.setPointerCapture(ev.pointerId);
+    } catch { /* egal */ }
+    ev.preventDefault();
+  }
+
+  _pcPointerMove(ev) {
+    const z = this.pcZug;
+    if (!z || ev.pointerId !== z.id) return;
+    const dx = ev.clientX - z.startX;
+    const dy = ev.clientY - z.startY;
+    if (!z.aktiv) {
+      if (Math.hypot(dx, dy) < 8) return;
+      z.aktiv = true;
+      this._pcGewaehlt = z.typ;
+      this._pcGeistZeigen(z.typ);
+      this._pcSlotsMarkieren(z.typ);
+      this._pcAuswahlMarkieren();
+    }
+    ev.preventDefault?.();
+    this._pcGeistBewegen(ev.clientX, ev.clientY, z.rect);
+    const treffer = this._slotUnter(ev.clientX, ev.clientY, z.rect);
+    for (const [platz, el] of this._pcSlotEls || []) el.classList.toggle('s-ueber', platz === treffer);
+  }
+
+  _pcPointerUp(ev, abgebrochen = false) {
+    const z = this.pcZug;
+    if (!z || ev.pointerId !== z.id) return;
+    this.pcZug = null;
+    const treffer = z.aktiv && !abgebrochen ? this._slotUnter(ev.clientX, ev.clientY, z.rect) : null;
+    this._pcGeistWeg();
+    this._pcHoverWeg();
+    if (z.aktiv) {
+      this._pcSlotsMarkieren(null);
+      if (treffer) this._versucheEinbau(z.typ, treffer);
+      else this.audio.sfx('zurueck');
+      return;
+    }
+    // Kurzer Tipp: Bauteil auswählen oder abwählen.
+    this.audio.sfx('klick');
+    this._pcGewaehlt = this._pcGewaehlt === z.typ ? null : z.typ;
+    this._pcSlotsMarkieren(this._pcGewaehlt);
+    this._pcAuswahlMarkieren();
+  }
+
+  _slotKlick(ev) {
+    const el = ev.target.closest('.slot');
+    if (!el || this.app.screen !== 'computer') return;
+    if (!this._pcGewaehlt) {
+      this.audio.sfx('klick');
+      this.toast(TEXTE.computer.platzFrei, 1600);
+      return;
+    }
+    this._versucheEinbau(this._pcGewaehlt, el.dataset.platz);
+  }
+
+  _slotFalsch(platz) {
+    const el = this._pcSlotEls?.get?.(platz);
+    if (!el) return;
+    el.classList.remove('s-falsch');
+    void el.offsetWidth;
+    el.classList.add('s-falsch');
+    clearTimeout(this._slotFalschTimer);
+    this._slotFalschTimer = setTimeout(() => el.classList.remove('s-falsch'), 520);
+  }
+
+  _versucheEinbau(typ, platz) {
+    const st = this.state;
+    const res = pcTeilEinbauen(st, typ, platz);
     if (!res.ok) {
+      const text = res.grund === 'platz' ? TEXTE.computer.falscherPlatz : res.grund === 'voll' ? TEXTE.computer.platzVoll : res.grund === 'teile' ? TEXTE.meldungen.nichtGenug : TEXTE.meldungen.pcMax;
       this.audio.sfx('fehler');
-      this.toast(TEXTE.meldungen.nichtGenug);
+      this._slotFalsch(platz);
+      try {
+        if (st.einstellungen.vibration && navigator.vibrate) navigator.vibrate(30);
+      } catch { /* egal */ }
+      this.toast(text);
       return;
     }
     this.app.speichere();
-    this.audio.sfx('bauen');
-    this.app.showcase.zeigePC(this.state.pc.gebaut);
-    const name = TEXTE.computer.stufen[res.stufe].name;
-    this.toast(f(TEXTE.meldungen.pcGebaut, { name }));
-    if (offeneMissionen(this.state) > 0) setTimeout(() => this.toast(TEXTE.meldungen.missionBereit), 1800);
-    try {
-      if (this.state.einstellungen.vibration && navigator.vibrate) navigator.vibrate([20, 30, 40]);
-    } catch { /* egal */ }
+    this._pcGewaehlt = null;
+    this._pcSlotsMarkieren(null);
+    if (res.fertig) {
+      this.audio.sfx('bauen');
+      const name = TEXTE.computer.stufen[res.stufe].name;
+      this.toast(f(TEXTE.meldungen.pcGebaut, { name }));
+      if (offeneMissionen(st) > 0) setTimeout(() => this.toast(TEXTE.meldungen.missionBereit), 1800);
+      try {
+        if (st.einstellungen.vibration && navigator.vibrate) navigator.vibrate([20, 30, 40]);
+      } catch { /* egal */ }
+      this._zeigePCModell();
+      this.renderComputer();
+      return;
+    }
+    this.audio.sfx('sammeln');
+    if (res.teileOk && !res.kaempfeOk) {
+      const stufe = naechstePCStufe(st);
+      this.toast(f(TEXTE.computer.kaempfeFehlt, { n: st.pc.kaempfe || 0, ziel: stufe ? stufe.kaempfe || 0 : 0 }));
+    }
+    this._zeigePCModell();
     this.renderComputer();
   }
 
@@ -928,6 +1179,10 @@ export class UI {
         ? `<div class="erg-hinweis">${icon('flag')}<span>${f(TEXTE.ergebnis.missionenBereit, { n: res.missionenAbholbar })}</span></div>`
         : `<div class="erg-hinweis" style="color:var(--gedimmt);font-weight:600">${TEXTE.ergebnis.keineMissionen}</div>`;
 
+    const pcHinweis = res.pcFertig?.fertig
+      ? `<div class="erg-hinweis">${icon('chip')}<span>${f(TEXTE.ergebnis.pcFertig, { name: TEXTE.computer.stufen[res.pcFertig.stufe].name })}</span></div>`
+      : '';
+
     const neben = res.missionenAbholbar > 0
       ? `<div class="erg-neben">
            <button class="knopf knopf-gruen knopf-klein" data-action="ergebnis-missionen">${TEXTE.ergebnis.missionen}</button>
@@ -955,6 +1210,7 @@ export class UI {
         <div class="erg-feld"><span>${TEXTE.ergebnis.boss}</span><b>${res.bosse}</b></div>
       </div>
       <div class="erg-teile"><span>${TEXTE.ergebnis.teile} · ${f(TEXTE.ergebnis.teileGesamt, { n: lagerGesamt(this.state) })}</span><div class="erg-teile-liste">${teileHtml}</div></div>
+      ${pcHinweis}
       ${missionHinweis}
       <div class="erg-knoepfe">
         <button class="knopf knopf-kupfer knopf-gross" data-action="ergebnis-nochmal">${icon('refresh')}<span>${TEXTE.ergebnis.nochmal}</span></button>
@@ -967,6 +1223,7 @@ export class UI {
 
   // ---------- HUD ----------
   spielGestartet() {
+    this._pcAufraeumen();
     this._setzeHudCache({});
     this.el.voll.hidden = true;
     this.el.voll.classList.remove('modal');

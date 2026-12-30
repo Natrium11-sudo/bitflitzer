@@ -4,17 +4,20 @@ import { GAME, BAUTEILE, PC_STUFEN, DAILY_IDS, DAILY_REGELN, DAILY_ZIEL_SEKUNDEN
 import { ALLE_TEILE, START_FREI, standardAusruestung, getTeil, istTeilFrei } from './parts.js';
 import { hashString, mulberry32, dateKey, clamp } from './rng.js';
 
-const LAGER_START = { ram: 1, cpu: 1, gpu: 0, ssd: 1, cooler: 1, fan: 1 }; // kleines Startpaket
+const LAGER_START = { ram: 2, cpu: 1, gpu: 0, ssd: 1, cooler: 1, fan: 1 }; // kleines Startpaket
 const VERBAUT_START = { ram: 0, cpu: 0, gpu: 0, ssd: 0, cooler: 0, fan: 0 };
+const BAU_START = { ram: 0, cpu: 0, gpu: 0, ssd: 0, cooler: 0, fan: 0 };
+// Version 2: PC-Bau von Hand (Teile einziehen) mit Kämpfen als Sperre.
+export const STATE_VERSION = 2;
 
 export function standardState() {
   return {
-    version: 1,
+    version: STATE_VERSION,
     ausgeruestet: standardAusruestung(),
     farben: { primaer: '#E8752E', sekundaer: '#3BA79A' },
     freigeschaltet: [...START_FREI],
     lager: { ...LAGER_START },
-    pc: { gebaut: 0, verbaut: { ...VERBAUT_START } },
+    pc: { gebaut: 0, verbaut: { ...VERBAUT_START }, bau: { ...BAU_START }, kaempfe: 0 },
     statistik: {
       laeufe: 0,
       gesamtStrecke: 0,
@@ -72,9 +75,24 @@ export function normalisiereState(roh) {
   for (const id of BAUTEILE) s.lager[id] = Math.floor(zahl(lager[id], basis.lager[id]));
 
   const pc = objekt(r.pc);
-  s.pc.gebaut = clamp(Math.floor(zahl(pc.gebaut, 0)), 0, PC_STUFEN.length);
-  const verbaut = objekt(pc.verbaut);
+  const alterStand = Math.floor(zahl(r.version, 1)) < STATE_VERSION;
+  if (alterStand) {
+    // Alte Spielstände (automatischer PC-Bau) starten den PC-Ausbau neu.
+    // Lager, Missionen, Rekorde und freigeschaltete Teile bleiben erhalten.
+    s.pc.gebaut = 0;
+  } else {
+    s.pc.gebaut = clamp(Math.floor(zahl(pc.gebaut, 0)), 0, PC_STUFEN.length);
+  }
+  const verbaut = alterStand ? {} : objekt(pc.verbaut);
   for (const id of BAUTEILE) s.pc.verbaut[id] = Math.floor(zahl(verbaut[id], 0));
+  const bau = objekt(pc.bau);
+  for (const id of BAUTEILE) s.pc.bau[id] = Math.floor(zahl(bau[id], 0));
+  const naechste = s.pc.gebaut < PC_STUFEN.length ? PC_STUFEN[s.pc.gebaut] : null;
+  for (const id of BAUTEILE) {
+    const maxN = naechste ? naechste.kosten[id] || 0 : 0;
+    s.pc.bau[id] = clamp(s.pc.bau[id], 0, maxN);
+  }
+  s.pc.kaempfe = clamp(Math.floor(zahl(pc.kaempfe, 0)), 0, naechste ? naechste.kaempfe || 0 : 0);
 
   const stat = objekt(r.statistik);
   for (const key of Object.keys(s.statistik)) s.statistik[key] = zahl(stat[key], 0);
@@ -216,22 +234,69 @@ export function naechstePCStufe(state) {
   return { ...stufe, nummer: state.pc.gebaut + 1 };
 }
 
+// Kann der nächste PC sofort fertig gebaut werden? (Alle Teile im Lager + genug Kämpfe)
 export function pcBauenMoeglich(state, stufe = naechstePCStufe(state)) {
   if (!stufe) return false;
-  return BAUTEILE.every((id) => state.lager[id] >= (stufe.kosten[id] || 0));
+  const s = state.pc;
+  const lager = state.lager;
+  const teileOk = BAUTEILE.every((id) => (lager[id] || 0) >= Math.max(0, (stufe.kosten[id] || 0) - (s.bau[id] || 0)));
+  return teileOk && (s.kaempfe || 0) >= (stufe.kaempfe || 0);
 }
 
-export function pcBauen(state) {
+// Stand des PCs, der gerade gebaut wird (null, wenn alle fünf fertig sind).
+export function pcBauInfo(state) {
   const stufe = naechstePCStufe(state);
-  if (!stufe) return { ok: false, grund: 'max' };
-  if (!pcBauenMoeglich(state, stufe)) return { ok: false, grund: 'teile' };
+  if (!stufe) return null;
+  const s = state.pc;
+  const teile = {};
+  const hat = {};
+  for (const id of BAUTEILE) {
+    teile[id] = stufe.kosten[id] || 0;
+    hat[id] = Math.min(teile[id], s.bau[id] || 0);
+  }
+  return {
+    stufe,
+    nummer: stufe.nummer,
+    teile,
+    hat,
+    kaempfe: { hat: Math.min(s.kaempfe || 0, stufe.kaempfe || 0), braucht: stufe.kaempfe || 0 },
+  };
+}
+
+// Prüft, ob der laufende PC fertig ist (alle Teile sitzen und genug Kämpfe).
+// Wenn ja, wird er abgeschlossen und die eingebauten Teile zählen dauerhaft.
+export function pcAbschlussPruefen(state) {
+  const stufe = naechstePCStufe(state);
+  if (!stufe) return { fertig: false, teileOk: false, kaempfeOk: false };
+  const s = state.pc;
+  const teileOk = BAUTEILE.every((id) => (s.bau[id] || 0) >= (stufe.kosten[id] || 0));
+  const kaempfeOk = (s.kaempfe || 0) >= (stufe.kaempfe || 0);
+  if (!teileOk || !kaempfeOk) return { fertig: false, teileOk, kaempfeOk };
   for (const id of BAUTEILE) {
     const k = stufe.kosten[id] || 0;
-    state.lager[id] -= k;
-    state.pc.verbaut[id] += k;
+    s.verbaut[id] += k;
+    s.bau[id] = 0;
   }
-  state.pc.gebaut += 1;
-  return { ok: true, stufe: stufe.id, nummer: stufe.nummer };
+  s.gebaut += 1;
+  s.kaempfe = 0;
+  return { fertig: true, teileOk: true, kaempfeOk: true, stufe: stufe.id, nummer: stufe.nummer, name: stufe.id };
+}
+
+// Ein Bauteil per Ziehen in den passenden Platz einbauen.
+// platz ist die Art des Gehäuseplatzes (ram, cpu, gpu, ssd, cooler, fan).
+export function pcTeilEinbauen(state, id, platz) {
+  const stufe = naechstePCStufe(state);
+  if (!stufe) return { ok: false, grund: 'max' };
+  if (!BAUTEILE.includes(id)) return { ok: false, grund: 'unbekannt' };
+  if (platz !== id) return { ok: false, grund: 'platz' };
+  const braucht = stufe.kosten[id] || 0;
+  if (braucht <= 0) return { ok: false, grund: 'platz' };
+  if ((state.pc.bau[id] || 0) >= braucht) return { ok: false, grund: 'voll' };
+  if ((state.lager[id] || 0) <= 0) return { ok: false, grund: 'teile' };
+  state.lager[id] -= 1;
+  state.pc.bau[id] = (state.pc.bau[id] || 0) + 1;
+  const abschluss = pcAbschlussPruefen(state);
+  return { ok: true, ...abschluss };
 }
 
 export function lagerGesamt(state) {
@@ -318,7 +383,17 @@ export function laufAbschliessen(state, lauf) {
   st.kafer += lauf.kafer;
   st.bosse += lauf.bosse;
 
-  const ergebnis = { teile, teileSumme, neuerRekord, alterRekord, tages: null };
+  // Besiegte Pixelkäfer zählen als Kämpfe für den nächsten PC-Ausbau.
+  const vorherigeStufe = naechstePCStufe(state);
+  if (vorherigeStufe) {
+    state.pc.kaempfe = Math.min(vorherigeStufe.kaempfe || 0, (state.pc.kaempfe || 0) + (lauf.bosse || 0));
+  }
+  const pcFertig = pcAbschlussPruefen(state);
+  const pcKaempfe = naechstePCStufe(state)
+    ? { hat: state.pc.kaempfe || 0, braucht: naechstePCStufe(state).kaempfe || 0 }
+    : null;
+
+  const ergebnis = { teile, teileSumme, neuerRekord, alterRekord, tages: null, pcFertig, pcKaempfe };
   if (lauf.modus === 'tages' && lauf.daily) {
     const info = lauf.daily;
     const alt = state.tages.rekord[info.key];
