@@ -409,6 +409,9 @@ export class Spiel {
     this.playerGroup = new THREE.Group();
     this.playerGroup.position.set(0, 0.03, 0);
     this.figur = buildFunke({ ausgeruestet: this.state.ausgeruestet, farben: this.state.farben }, { massstab: 1.1 });
+    // Das Modell schaut von Haus aus nach +z (Menü). Im Lauf geht es nach -z,
+    // deshalb drehen wir die Figur um 180 Grad, damit die Vorderseite nach vorn zeigt.
+    this.figur.rotation.y = Math.PI;
     this.figur.position.y = 0.04;
     this.figur.userData.update(0, { lauf: false });
     this.playerGroup.add(this.figur);
@@ -982,7 +985,8 @@ export class Spiel {
       tempo: clamp((r.speed - 12) / 20, 0, 1),
       rutschen: p.sliding,
       luft: !p.grounded,
-      neigen,
+      // Figur ist um 180 Grad gedreht: seitliches Neigen daher spiegeln.
+      neigen: -neigen,
       angriff,
       schild: r.schild,
       propellerSchub: p.propellerSchub > 0,
