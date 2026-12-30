@@ -1266,9 +1266,27 @@ export class UI {
       this.el.schild.hidden = !s.schild;
       this.el.schild.innerHTML = `${icon('shield')}<span>${TEXTE.hud.schildBereit}</span>`;
       if (alteHerzen !== null && s.herzen < alteHerzen) {
-        this.el.herzen.classList.remove('puls');
+        this.el.herzen.classList.remove('puls', 'herz-treffer');
         void this.el.herzen.offsetWidth;
-        this.el.herzen.classList.add('puls');
+        this.el.herzen.classList.add('puls', 'herz-treffer');
+        clearTimeout(this._herzFlashTimer);
+        this._herzFlashTimer = setTimeout(() => this.el.herzen.classList.remove('herz-treffer'), 620);
+        const verlorenerIndex = s.herzen;
+        const herzEl = this.el.herzen.children[verlorenerIndex];
+        if (herzEl) {
+          herzEl.classList.remove('verloren');
+          void herzEl.offsetWidth;
+          herzEl.classList.add('verloren');
+          setTimeout(() => herzEl.classList.remove('verloren'), 680);
+        }
+        const spiel = document.getElementById('ebene-spiel');
+        if (spiel) {
+          spiel.classList.remove('treffer-flash');
+          void spiel.offsetWidth;
+          spiel.classList.add('treffer-flash');
+          clearTimeout(this._screenFlashTimer);
+          this._screenFlashTimer = setTimeout(() => spiel.classList.remove('treffer-flash'), 480);
+        }
       }
     });
 
