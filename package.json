@@ -1,0 +1,23 @@
+{
+  "name": "bitflitzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bitflitzer – endloser 3D-Jump-and-Run im Klötzchen-Look. PWA mit three.js, deutsch, offline, ohne Konto.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "node tools/copy-vendor.mjs && node tools/make-icons.mjs",
+    "start": "node tools/serve.js",
+    "dev": "node tools/serve.js",
+    "check:levels": "node tests/level-check.mjs",
+    "check:syntax": "node tests/syntax-check.mjs",
+    "vendor": "node tools/copy-vendor.mjs",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.5"
+  }
+}
