@@ -7,9 +7,10 @@ import { gunzipSync } from 'node:zlib';
 import { dirname } from 'node:path';
 
 export const GEPACKT = {
-  'src/ui.js': { praefix: 'src_ui.js.b64', sha256: '12bdd1ecb28057cd68b2afa3291441def44f04b79a5c36cb6f27f5cd7aaa502c' },
-  'src/game.js': { praefix: 'src_game.js.b64', sha256: 'b003b10fef0d0afbd47d66dec60ec7f21e8f6bad7029b6677370cdd843e5490b' },
-  'css/style.css': { praefix: 'css_style.css.b64', sha256: '79efb2edbfd2b95590b4c5a208dd775e2c21d087c7d1ad6e6cffa01326e5433f' },
+  'src/ui.js': { praefix: 'src_ui.js.b64', sha256: '6beb1296eda7b2a8cbc5c1c2f2c90e1fc0200c8185aafcd6c8e8bd2312eff7b9' },
+  'src/three/world.js': { praefix: 'src_three_world.js.b64', sha256: 'd07b12bf235f6abdec775da20549f7c839bbbc5dd4dbbd19ff78c3cedd20e848' },
+  'src/game.js': { praefix: 'src_game.js.b64', sha256: '00bd6615f4a7170409f31584dff34335124edc896e932f93a046a2adb39851c1' },
+  'css/style.css': { praefix: 'css_style.css.b64', sha256: '26366e3a451376b671d0fe47f85d3df38e32f9567b4f322393043aa9cdc7b135' },
   'src/three/pc.js': { praefix: 'src_three_pc.js.b64', sha256: 'a9c9a9923f2e1933d04353998a97290fd2c9a3619d573ac4547946cc9b30f843' },
   'src/showcase.js': { praefix: 'src_showcase.js.b64', sha256: '300c1405de8e982e90fe72e0959424aa8aecac2f1ee464731e5e6f606f558bf5' },
   'src/state.js': { praefix: 'src_state.js.b64', sha256: '30324cbd0c6f24e1a35e2ef17c51a563399e32d2197c7b6d4621826aed5827aa' },
