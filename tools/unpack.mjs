@@ -1,7 +1,7 @@
 // Entpackt die gepackten Quelldateien aus _pack/ (gzip + Base64, in Teilen).
 // Jede Datei hat einen festen SHA-256-Hash, damit nichts falsch ankommt.
 // Wird lokal zum Prüfen und im GitHub-Workflow vor den Tests aufgerufen.
-import { readFile, writeFile, readdir, rm, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, readdir, rm, mkdir, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { dirname } from 'node:path';
@@ -14,13 +14,29 @@ export const GEPACKT = {
   'css/style.css': { praefix: 'css_style.css.b64', sha256: '5a6fa445870684dbdd0a13ca8c7411096dba86f80ce38bf8fe406db29a8b45fb' },
 };
 
+async function gibtEs(pfad) {
+  try {
+    await access(pfad);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function entpackeAlle(packDir = '_pack', zielBasis = '.') {
-  const dateien = await readdir(packDir);
+  const dateien = await readdir(packDir).catch(() => []);
   for (const [ziel, info] of Object.entries(GEPACKT)) {
     const teile = dateien
       .filter((n) => n === info.praefix || n.startsWith(info.praefix + '.'))
       .sort((a, b) => Number(a.split('.').pop() || 0) - Number(b.split('.').pop() || 0));
-    if (!teile.length) throw new Error(`Kein Packteil für ${ziel} gefunden`);
+    if (!teile.length) {
+      // Schon entpackt und im Repo vorhanden: dann ist alles gut.
+      if (await gibtEs(`${zielBasis}/${ziel}`)) {
+        console.log(`vorhanden, kein Packteil nötig: ${ziel}`);
+        continue;
+      }
+      throw new Error(`Kein Packteil für ${ziel} gefunden`);
+    }
     let b64 = '';
     for (const t of teile) b64 += (await readFile(`${packDir}/${t}`, 'utf8')).replace(/\s+/g, '');
     const roh = gunzipSync(Buffer.from(b64, 'base64'));
@@ -37,7 +53,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const zielBasis = process.argv[3] || '.';
   await entpackeAlle(packDir, zielBasis);
   // Die Packdateien werden nach dem Entpacken nicht mehr gebraucht.
-  const uebrig = (await readdir(packDir)).filter((n) => !n.startsWith('.'));
+  const uebrig = (await readdir(packDir).catch(() => [])).filter((n) => !n.startsWith('.'));
   if (uebrig.length) await rm(packDir, { recursive: true, force: true });
   console.log('Fertig.');
 }
