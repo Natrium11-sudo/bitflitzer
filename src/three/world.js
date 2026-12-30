@@ -63,7 +63,7 @@ function himmlCanvas(stops) {
   c.width = 64;
   c.height = 512;
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  const g = ctx.createLinearGradient(0, 0, 512);
   for (const [p, f] of stops) g.addColorStop(Math.min(0.999, Math.max(0, p)), f);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 512);
@@ -544,7 +544,7 @@ export function erstelleHindernis(o, thema = 'kaltstart') {
     ring.position.set(0, 0.95, 0);
     g.add(ring);
   } else if (DUCKEN.has(typ)) {
-    const pfeil = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 8), material(farbeA, { emissive: farbeA, emissiveIntensity: 1.8, roughness: 0.3, transparent: true, opacity: 0.85 }));
+    const pfeil = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 8), material(farbeA, { emissive: farbeA, emissiveIntensity: 1.8, roughness: 0.25 }));
     pfeil.position.set(0, 2.05, 0);
     pfeil.rotation.x = Math.PI;
     g.add(pfeil);
