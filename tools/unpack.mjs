@@ -8,7 +8,7 @@ import { dirname } from 'node:path';
 
 export const GEPACKT = {
   'src/ui.js': { praefix: 'src_ui.js.b64', sha256: 'e5af54e703e9c2331f5de31295659bd41c3fae18726037e25121e10e4bf08667' },
-  'src/game.js': { praefix: 'src_game.js.b64', sha256: 'fabca7158ac9dc3579f7396df3ac39d107885a66feba4f4b441cf2da06cf1df7' },
+  'src/game.js': { praefix: 'src_game.js.b64', sha256: '2d1d1edec4fcf485c8185b26a5ee37866fe4f830bdc9f0d61173e6ae7d6d8574' },
   'src/three/world.js': { praefix: 'src_three_world.js.b64', sha256: '13b64a2c0f2400905d453daed53883600aea371111ddb9e1652beafb8bd10ffa' },
   'src/three/pc.js': { praefix: 'src_three_pc.js.b64', sha256: '3c7ff632ea912a6f37d6684a5d65a7d137c44fadf511a7426ee29e8a13a1e545' },
   'css/style.css': { praefix: 'css_style.css.b64', sha256: '5a6fa445870684dbdd0a13ca8c7411096dba86f80ce38bf8fe406db29a8b45fb' },
