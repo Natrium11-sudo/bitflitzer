@@ -14,7 +14,7 @@ npm start
 # → http://localhost:3000
 ```
 
-`vendor/` (three.js) und `icons/` werden bei `npm install` automatisch aus den Abhängigkeiten bzw. `icons/icon-source.jpg` erzeugt (`tools/copy-vendor.mjs`, `tools/make-icons.mjs`) und liegen im Repo bereit. Die App braucht zur Laufzeit kein npm und kein Netz.
+`vendor/` (three.js) und `icons/` werden bei `npm install` automatisch aus den Abhängigkeiten bzw. dem SVG-Motiv in `tools/make-icons.mjs` erzeugt und liegen im Repo bereit. Die App braucht zur Laufzeit kein npm und kein Netz.
 
 **Auf dem Handy installieren:** Seite in Chrome (Android) oder Safari (iOS) öffnen und „Zum Startbildschirm hinzufügen“ wählen. Dann startet Bitflitzer im Vollbild, hochkant, und funktioniert nach dem ersten Laden offline.
 
@@ -62,7 +62,6 @@ src/three/            Klötzchen-Bausteine, Funke, PC, Welt-Requisiten
 vendor/               three.js (MIT) und zwei Examples-Module
 tests/                Syntax- und Level-Prüfung (Node)
 tools/                Statikserver, Vendor-Kopie und Icon-Erzeugung
-icons/icon-source.jpg Motiv der Icons (512×512)
 .github/workflows/    baut vendor/ und icons/ automatisch und committet sie zurück
 ```
 
@@ -84,5 +83,5 @@ Kein Konto, keine Werbung, kein Tracking, keine externen Schriften oder Dienste.
 ## Technik & Lizenzen
 
 - [three.js](https://threejs.org/) 0.170.0 (MIT) inkl. `RoundedBoxGeometry` und `RoomEnvironment` (MIT), lokal in `vendor/`.
-- Icons mit `sharp` aus dem selbst erzeugten Motiv `icons/icon-source.jpg` gebaut (`tools/make-icons.mjs`).
+- Icons mit `sharp` aus einem SVG-Motiv (Klötzchen-Funke auf Leiterbahn) in `tools/make-icons.mjs` gebaut.
 - Der Code ist MIT-lizenziert, siehe [LICENSE](LICENSE).
