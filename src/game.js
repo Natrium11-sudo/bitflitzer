@@ -548,7 +548,7 @@ export class Spiel {
     for (const row of chunk.rows) {
       const localDist = row.localDist;
       for (const o of row.obstacles) {
-        const { group: og, refs } = erstelleHindernis(o);
+        const { group: og, refs } = erstelleHindernis(o, chunk.thema);
         const span = o.span || 1;
         const x = GAME.lanes[o.lane] + (span > 1 ? (span - 1) * (GAME.lanes[1] - GAME.lanes[0]) * 0.5 : 0);
         og.position.set(x, 0.03, -localDist);
@@ -1108,7 +1108,7 @@ export class Spiel {
     const refs = e.refs;
 
     // Animationen
-    if (refs.strom) {
+    if (refs.strom && Array.isArray(refs.cubes)) {
       for (let i = 0; i < refs.cubes.length; i++) {
         const c = refs.cubes[i];
         c.mesh.position.y = 0.32 + ((r.time * (1.2 + (i % 3) * 0.12) + c.phase) % 2.5);
@@ -1143,9 +1143,11 @@ export class Spiel {
     let sicher = false;
     if (e.typ === 'kabel') sicher = p.y > 0.52;
     else if (e.typ === 'sockel') sicher = p.y > 0.36;
+    else if (e.typ === 'datenstrom') sicher = p.y > 0.52;
     else if (e.typ === 'balken') sicher = p.sliding;
+    else if (e.typ === 'wolke') sicher = p.sliding;
     else if (e.typ === 'fan') sicher = !e.fanAktiv;
-    else sicher = false; // wolke, datenstrom
+    else sicher = false;
 
     if (!sicher) {
       e.resolved = true;
@@ -1278,10 +1280,10 @@ export class Spiel {
       zeit: lauf.zeit,
       strecke: lauf.strecke,
       punkte: lauf.punkte,
-      gefunden: lauf.gefunden,
-      bonus: lauf.bonus,
-      kafer: lauf.kafer,
-      bosse: lauf.bosse,
+      gefunden: r.gefunden,
+      bonus: r.bonus,
+      kafer: r.kafer,
+      bosse: r.bosse,
       teile: ergebnis.teile,
       teileSumme: ergebnis.teileSumme,
       neuerRekord: ergebnis.neuerRekord,
