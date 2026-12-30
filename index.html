@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#17100d">
+  <meta name="description" content="Bitflitzer – ein endloser 3D-Jump-and-Run aus Klötzchen. Bau deinen Funken, sammle Bauteile und lauf durch den Computer.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bitflitzer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Bitflitzer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" data-screen="laden">
+    <canvas id="szene" aria-label="Bitflitzer 3D-Szene"></canvas>
+
+    <!-- Titelbild -->
+    <section id="ebene-titel" class="ebene" hidden>
+      <header class="titel-kopf">
+        <div class="stat-pill"><span class="stat-label" id="titel-rekord-label">Rekord</span><strong id="titel-rekord">0</strong></div>
+        <div class="stat-pill"><span class="stat-label" id="titel-lager-label">Bauteile</span><strong id="titel-lager">0</strong></div>
+        <button id="btn-vollbild" class="rund-knopf" data-ico="expand" aria-label="Vollbild"></button>
+      </header>
+      <div class="titel-sheet blatt">
+        <div class="blatt-griff" aria-hidden="true"></div>
+        <h1 class="nur-lesen" id="titel-h1">Bitflitzer</h1>
+        <p class="claim" id="titel-claim">Ein Funke rennt durch den Rechner</p>
+        <button id="btn-spielen" class="knopf knopf-gross knopf-kupfer"><span class="b-ico" data-ico="play"></span><span id="lbl-spielen">Spielen</span></button>
+        <div class="menue-raster">
+          <button id="btn-werkstatt" class="knopf knopf-sand"><span class="b-ico" data-ico="wrench"></span><span id="lbl-werkstatt">Werkstatt</span></button>
+          <button id="btn-computer" class="knopf knopf-sand"><span class="b-ico" data-ico="chip"></span><span id="lbl-computer">Computer</span><span class="badge" id="badge-computer" hidden></span></button>
+          <button id="btn-missionen" class="knopf knopf-sand"><span class="b-ico" data-ico="flag"></span><span id="lbl-missionen">Missionen</span><span class="badge" id="badge-missionen" hidden></span></button>
+          <button id="btn-tages" class="knopf knopf-gruen"><span class="b-ico" data-ico="calendar"></span><span id="lbl-tages">Tages-Challenge</span><span class="haken" id="haken-tages" hidden></span></button>
+        </div>
+        <div class="menue-sekundaer">
+          <button id="btn-einstellungen" class="knopf knopf-klein knopf-dunkel"><span class="b-ico" data-ico="gear"></span><span id="lbl-einstellungen">Einstellungen</span></button>
+          <p class="fussnote" id="titel-fuss">Kein Konto. Alles bleibt auf diesem Gerät.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Werkstatt -->
+    <section id="ebene-werkstatt" class="ebene" hidden>
+      <header class="kopfzeile">
+        <button class="zurueck" id="w-zurueck" aria-label="Zurück"><span data-ico="arrowLeft"></span></button>
+        <div class="kopf-titel"><h2 id="w-titel">Werkstatt</h2><p id="w-untertitel">Bau deinen Funken</p></div>
+        <span class="chip" id="w-frei"></span>
+      </header>
+      <p class="dreh-hinweis" id="w-dreh">Ziehen zum Drehen</p>
+      <div class="blatt blatt-unten" id="w-blatt">
+        <div class="blatt-griff" aria-hidden="true"></div>
+        <div id="w-inhalt"></div>
+      </div>
+    </section>
+
+    <!-- Computer -->
+    <section id="ebene-computer" class="ebene" hidden>
+      <header class="kopfzeile">
+        <button class="zurueck" id="c-zurueck" aria-label="Zurück"><span data-ico="arrowLeft"></span></button>
+        <div class="kopf-titel"><h2 id="c-titel">Computer</h2><p id="c-untertitel">Deine Werkbank</p></div>
+        <span class="chip" id="c-fortschritt"></span>
+      </header>
+      <p class="dreh-hinweis" id="c-dreh">Ziehen zum Drehen</p>
+      <div class="blatt blatt-unten" id="c-blatt">
+        <div class="blatt-griff" aria-hidden="true"></div>
+        <div id="c-inhalt"></div>
+      </div>
+    </section>
+
+    <!-- Spiel / HUD -->
+    <section id="ebene-spiel" class="ebene spiel" hidden>
+      <div id="hud">
+        <div class="hud-oben">
+          <div class="hud-block hud-links">
+            <div id="hud-herzen" class="hud-herzen" aria-label="Leben"></div>
+            <div id="hud-schild" class="hud-schild" hidden></div>
+          </div>
+          <div class="hud-block hud-mitte">
+            <div id="hud-punkte" class="hud-punkte">0</div>
+            <div id="hud-meta" class="hud-meta">0 m</div>
+          </div>
+          <div class="hud-block hud-rechts">
+            <button id="btn-pause" class="hud-knopf" data-ico="pause" aria-label="Pause"></button>
+          </div>
+        </div>
+        <div id="hud-daily" class="hud-daily" hidden></div>
+        <div id="hud-hitze" class="hud-hitze" hidden>
+          <div class="hitze-kopf"><span id="hud-hitze-label">Hitze</span><b id="hud-hitze-wert">0 %</b></div>
+          <div class="hitze-balken"><i id="hud-hitze-fuell"></i></div>
+        </div>
+        <div id="hud-boss" class="hud-boss" hidden>
+          <div class="boss-kopf"><span id="hud-boss-name">Pixelkäfer</span><b id="hud-boss-lp">5 / 5 LP</b></div>
+          <div class="boss-balken"><i id="hud-boss-fuell"></i></div>
+        </div>
+        <div id="hud-etage" class="etage-banner" hidden></div>
+        <div id="hud-tutorial" class="hud-tutorial" hidden></div>
+        <div class="pad-links" id="pad-links">
+          <button class="taste taste-klein" data-aktion="links" aria-label="Linke Spur"><span data-ico="arrowLeft"></span></button>
+          <button class="taste taste-klein" data-aktion="rutschen" aria-label="Rutschen"><span data-ico="arrowDown"></span></button>
+          <button class="taste taste-klein" data-aktion="rechts" aria-label="Rechte Spur"><span data-ico="arrowRight"></span></button>
+        </div>
+        <div class="pad-rechts" id="pad-rechts">
+          <button class="taste taste-mittel" data-aktion="sprung" aria-label="Springen"><span data-ico="arrowUp"></span></button>
+          <button class="taste taste-gross" data-aktion="angriff" aria-label="Schlag"><span class="taste-ico" data-ico="bolt"></span><span class="taste-text">SCHLAG</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vollflächige Seiten und Dialoge (Missionen, Tages-Challenge, Einstellungen, Pause, Ergebnis) -->
+    <section id="ebene-voll" class="ebene voll" hidden>
+      <div id="voll-kopf" class="voll-kopf"></div>
+      <div id="voll-koerper" class="voll-koerper"></div>
+    </section>
+
+    <!-- Toast & Bestätigungsdialog -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="dialog" class="dialog-huelle" hidden>
+      <div class="dialog" role="alertdialog" aria-modal="true">
+        <p id="dialog-text"></p>
+        <div class="dialog-knoepfe">
+          <button id="dialog-nein" class="knopf knopf-klein knopf-dunkel"></button>
+          <button id="dialog-ja" class="knopf knopf-klein knopf-kupfer"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hochformat-Hinweis für Touch-Geräte -->
+    <div id="rotation" hidden>
+      <div class="rotation-box">
+        <svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="10" y="8" width="38" height="66" rx="9" opacity=".45"/>
+          <rect x="50" y="44" width="62" height="36" rx="9"/>
+          <path d="M64 16c14 0 24 8 26 20M81 28l9 9 9-10"/>
+        </svg>
+        <h2 id="rotation-titel">Bitte hochkant halten</h2>
+        <p id="rotation-text">Bitflitzer läuft nur im Hochformat.</p>
+      </div>
+    </div>
+
+    <!-- Ladebildschirm -->
+    <div id="ladebildschirm">
+      <div class="lade-box">
+        <div class="lade-logo" aria-hidden="true">
+          <span class="lade-noppe"></span><span class="lade-noppe"></span>
+          <div class="lade-klotz"><i></i><i></i><i></i></div>
+        </div>
+        <strong id="lade-titel">Bitflitzer</strong>
+        <p id="lade-text">Schaltkreis wird warmgelaufen …</p>
+        <div class="lade-balken"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <noscript>Bitflitzer braucht JavaScript, um zu laufen.</noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
