@@ -7,11 +7,14 @@ import { gunzipSync } from 'node:zlib';
 import { dirname } from 'node:path';
 
 export const GEPACKT = {
-  'src/ui.js': { praefix: 'src_ui.js.b64', sha256: 'e5af54e703e9c2331f5de31295659bd41c3fae18726037e25121e10e4bf08667' },
-  'src/game.js': { praefix: 'src_game.js.b64', sha256: '2d1d1edec4fcf485c8185b26a5ee37866fe4f830bdc9f0d61173e6ae7d6d8574' },
-  'src/three/world.js': { praefix: 'src_three_world.js.b64', sha256: '13b64a2c0f2400905d453daed53883600aea371111ddb9e1652beafb8bd10ffa' },
-  'src/three/pc.js': { praefix: 'src_three_pc.js.b64', sha256: '3c7ff632ea912a6f37d6684a5d65a7d137c44fadf511a7426ee29e8a13a1e545' },
-  'css/style.css': { praefix: 'css_style.css.b64', sha256: '5a6fa445870684dbdd0a13ca8c7411096dba86f80ce38bf8fe406db29a8b45fb' },
+  'src/ui.js': { praefix: 'src_ui.js.b64', sha256: '12bdd1ecb28057cd68b2afa3291441def44f04b79a5c36cb6f27f5cd7aaa502c' },
+  'src/game.js': { praefix: 'src_game.js.b64', sha256: 'b003b10fef0d0afbd47d66dec60ec7f21e8f6bad7029b6677370cdd843e5490b' },
+  'css/style.css': { praefix: 'css_style.css.b64', sha256: '79efb2edbfd2b95590b4c5a208dd775e2c21d087c7d1ad6e6cffa01326e5433f' },
+  'src/three/pc.js': { praefix: 'src_three_pc.js.b64', sha256: 'a9c9a9923f2e1933d04353998a97290fd2c9a3619d573ac4547946cc9b30f843' },
+  'src/showcase.js': { praefix: 'src_showcase.js.b64', sha256: '300c1405de8e982e90fe72e0959424aa8aecac2f1ee464731e5e6f606f558bf5' },
+  'src/state.js': { praefix: 'src_state.js.b64', sha256: '30324cbd0c6f24e1a35e2ef17c51a563399e32d2197c7b6d4621826aed5827aa' },
+  'src/texts.js': { praefix: 'src_texts.js.b64', sha256: 'b6f7dce3fd7aa88421a41e1c300aac0fb84a90ca57dd0f0a8c89645fcbde1ddd' },
+  'src/chunks.js': { praefix: 'src_chunks.js.b64', sha256: '243fba6fc0c81400c7ddde977fa8c74c1f3e6675a759c623cf9786b65b3adbc7' },
 };
 
 async function gibtEs(pfad) {
